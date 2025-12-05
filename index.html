@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guia Interativo: Criando IMC App com Angular</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Chart Container Styling per requirements */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        
+        /* Custom Scrollbar for code blocks */
+        .code-scroll::-webkit-scrollbar {
+            height: 8px;
+            width: 8px;
+        }
+        .code-scroll::-webkit-scrollbar-track {
+            background: #2d3748;
+        }
+        .code-scroll::-webkit-scrollbar-thumb {
+            background: #4a5568;
+            border-radius: 4px;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8fafc; /* Warm neutral light background */
+        }
+    </style>
+    <!-- Chosen Palette: Warm Neutrals with Indigo Accents. Background: #f8fafc (Slate-50), Primary: #4f46e5 (Indigo-600), Secondary: #64748b (Slate-500). Alert colors for BMI ranges matches the source logic. -->
+    <!-- Application Structure Plan: The app is designed as a "Developer's Journey" Dashboard. Instead of a long linear text, it splits the tutorial into 4 logical phases: Preparation, Construction (Code), Testing, and Deployment. It features a central content area that updates dynamically, a "Live Preview" sidebar that simulates the final product (allowing the user to see the goal), and data visualizations that explain the logic (BMI ranges) rather than just listing numbers. This structure facilitates active learning by separating 'What to do' (Steps) from 'How it works' (Logic/Viz) and 'What it looks like' (Preview). -->
+    <!-- Visualization & Content Choices: 
+         1. Report Info: BMI Logic & Categories -> Goal: Inform/Visualize -> Viz: Horizontal Bar Chart -> Interaction: Hover to see range details -> Justification: The 'if/else' logic in the code is abstract; a chart visualizes the boundaries of 'Normal', 'Obesity', etc. clearly. Library: Chart.js.
+         2. Report Info: Prerequisites -> Goal: Organize/Check -> Viz: Interactive Checklist -> Interaction: Click to mark done, updates progress bar -> Justification: Gamifies the setup process.
+         3. Report Info: Code Structure -> Goal: Change/Explore -> Viz: Tabbed Code Viewer -> Interaction: Switch between Logic and Template -> Justification: Angular components separate these concerns; tabs mimic the IDE experience.
+         4. Report Info: Deployment Flow -> Goal: Explain Process -> Viz: Step-by-Step Flow Cards -> Interaction: Click to reveal command details -> Justification: Simplifies the complex CLI/Git commands into digestible chunks.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="text-slate-800">
+
+    <!-- Navigation / Header -->
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <i class="fa-brands fa-angular text-red-600 text-3xl mr-3"></i>
+                    <div>
+                        <h1 class="text-xl font-bold text-slate-800">IMC App Masterclass</h1>
+                        <p class="text-xs text-slate-500">Tutorial Interativo Angular + GitHub</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div class="hidden md:flex flex-col items-end mr-4">
+                        <span class="text-xs font-semibold text-slate-500">Progresso do Tutorial</span>
+                        <div class="w-32 h-2 bg-slate-200 rounded-full mt-1">
+                            <div id="global-progress" class="h-full bg-indigo-600 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <button id="reset-btn" class="text-slate-400 hover:text-indigo-600 transition-colors" title="Reiniciar Tutorial">
+                        <i class="fa-solid fa-rotate-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Layout -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- Left Column: Navigation & Steps (3 Columns) -->
+            <div class="lg:col-span-3 space-y-4">
+                <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-4">
+                    <h3 class="font-bold text-slate-700 mb-4"><i class="fa-solid fa-map-location-dot mr-2"></i>Roteiro</h3>
+                    <ul class="space-y-2">
+                        <li>
+                            <button onclick="app.setPhase(0)" id="nav-phase-0" class="w-full text-left px-4 py-3 rounded-lg flex items-center justify-between transition-all bg-indigo-50 text-indigo-700 border-l-4 border-indigo-600">
+                                <span>1. Preparação</span>
+                                <i class="fa-solid fa-screwdriver-wrench"></i>
+                            </button>
+                        </li>
+                        <li>
+                            <button onclick="app.setPhase(1)" id="nav-phase-1" class="w-full text-left px-4 py-3 rounded-lg flex items-center justify-between transition-all hover:bg-slate-50 text-slate-600 border-l-4 border-transparent">
+                                <span>2. Desenvolvimento</span>
+                                <i class="fa-solid fa-code"></i>
+                            </button>
+                        </li>
+                        <li>
+                            <button onclick="app.setPhase(2)" id="nav-phase-2" class="w-full text-left px-4 py-3 rounded-lg flex items-center justify-between transition-all hover:bg-slate-50 text-slate-600 border-l-4 border-transparent">
+                                <span>3. Teste & Lógica</span>
+                                <i class="fa-solid fa-chart-simple"></i>
+                            </button>
+                        </li>
+                        <li>
+                            <button onclick="app.setPhase(3)" id="nav-phase-3" class="w-full text-left px-4 py-3 rounded-lg flex items-center justify-between transition-all hover:bg-slate-50 text-slate-600 border-l-4 border-transparent">
+                                <span>4. Publicação</span>
+                                <i class="fa-brands fa-github"></i>
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Simulation Preview Panel (Always Visible) -->
+                <div class="bg-indigo-900 rounded-xl shadow-lg p-4 text-white">
+                    <div class="flex items-center justify-between mb-4 border-b border-indigo-700 pb-2">
+                        <h3 class="font-bold text-sm"><i class="fa-solid fa-mobile-screen mr-2"></i>Objetivo Final</h3>
+                        <span class="text-xs bg-indigo-700 px-2 py-1 rounded">Live Preview</span>
+                    </div>
+                    <!-- Mini App Simulation -->
+                    <div class="bg-gray-100 rounded-lg p-4 text-gray-800">
+                        <h4 class="text-lg font-bold text-center text-indigo-700 mb-2">Calculadora IMC</h4>
+                        <div class="space-y-2">
+                            <input type="number" id="sim-weight" placeholder="Peso (kg)" class="w-full p-2 text-sm border rounded" oninput="app.simulateIMC()">
+                            <input type="number" id="sim-height" placeholder="Altura (m)" class="w-full p-2 text-sm border rounded" oninput="app.simulateIMC()">
+                        </div>
+                        <div id="sim-result" class="hidden mt-4 p-3 rounded text-center text-white transition-all">
+                            <p class="text-xs">Seu IMC é:</p>
+                            <p class="text-2xl font-bold" id="sim-val">0.00</p>
+                            <p class="text-sm" id="sim-class">Normal</p>
+                        </div>
+                    </div>
+                    <p class="text-xs text-indigo-300 mt-3 text-center">Este é o app que você vai criar!</p>
+                </div>
+            </div>
+
+            <!-- Center Column: Dynamic Content (9 Columns) -->
+            <div class="lg:col-span-9">
+                <div id="content-area" class="bg-white rounded-xl shadow-sm border border-slate-100 p-6 min-h-[600px]">
+                    <!-- Dynamic content injected here -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slate-800 text-slate-300 py-8 mt-12">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <p class="mb-2">Baseado no Tutorial "Criando a Calculadora de IMC com Angular"</p>
+            <p class="text-sm text-slate-500">Desenvolvido com Tailwind CSS e JS Vanilla para fins educacionais.</p>
+        </div>
+    </footer>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        const app = {
+            currentPhase: 0,
+            progress: {
+                prereqs: 0,
+                totalPrereqs: 4
+            },
+            
+            // Database of content extracted from the source report
+            data: {
+                phases: [
+                    {
+                        title: "1. Pré-requisitos e Ferramentas",
+                        intro: "Antes de escrevermos código, precisamos preparar nosso ambiente. O Angular é uma estrutura poderosa que depende de ferramentas modernas de desenvolvimento web. Abaixo, verifique se você tem tudo o que é necessário para começar.",
+                        content: `
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                                <div class="bg-blue-50 p-4 rounded-lg border border-blue-100 cursor-pointer hover:shadow-md transition-all" onclick="app.toggleCheck('p1')">
+                                    <div class="flex items-center mb-2">
+                                        <div id="check-p1" class="w-6 h-6 rounded-full border-2 border-blue-400 mr-3 flex items-center justify-center text-white"><i class="fa-solid fa-check text-xs opacity-0"></i></div>
+                                        <h4 class="font-bold text-blue-800">Node.js e npm</h4>
+                                    </div>
+                                    <p class="text-sm text-blue-600">O motor do Angular. Baixe a versão LTS do site oficial.</p>
+                                </div>
+                                <div class="bg-red-50 p-4 rounded-lg border border-red-100 cursor-pointer hover:shadow-md transition-all" onclick="app.toggleCheck('p2')">
+                                    <div class="flex items-center mb-2">
+                                        <div id="check-p2" class="w-6 h-6 rounded-full border-2 border-red-400 mr-3 flex items-center justify-center text-white"><i class="fa-solid fa-check text-xs opacity-0"></i></div>
+                                        <h4 class="font-bold text-red-800">Angular CLI</h4>
+                                    </div>
+                                    <code class="text-xs bg-red-100 px-2 py-1 rounded text-red-800 block mt-2">npm install -g @angular/cli</code>
+                                </div>
+                                <div class="bg-blue-50 p-4 rounded-lg border border-blue-100 cursor-pointer hover:shadow-md transition-all" onclick="app.toggleCheck('p3')">
+                                    <div class="flex items-center mb-2">
+                                        <div id="check-p3" class="w-6 h-6 rounded-full border-2 border-blue-400 mr-3 flex items-center justify-center text-white"><i class="fa-solid fa-check text-xs opacity-0"></i></div>
+                                        <h4 class="font-bold text-blue-800">VS Code</h4>
+                                    </div>
+                                    <p class="text-sm text-blue-600">Seu editor de código. Instale a extensão 'Angular Language Service'.</p>
+                                </div>
+                                <div class="bg-purple-50 p-4 rounded-lg border border-purple-100 cursor-pointer hover:shadow-md transition-all" onclick="app.toggleCheck('p4')">
+                                    <div class="flex items-center mb-2">
+                                        <div id="check-p4" class="w-6 h-6 rounded-full border-2 border-purple-400 mr-3 flex items-center justify-center text-white"><i class="fa-solid fa-check text-xs opacity-0"></i></div>
+                                        <h4 class="font-bold text-purple-800">GitHub Desktop</h4>
+                                    </div>
+                                    <p class="text-sm text-purple-600">Para versionar e publicar seu projeto visualmente.</p>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-8 border-t border-slate-100 pt-6">
+                                <h3 class="font-bold text-lg mb-4 text-slate-700">Criando o Projeto</h3>
+                                <div class="bg-slate-800 rounded-lg p-4 font-mono text-sm text-green-400 relative group">
+                                    <p class="mb-2"><span class="text-slate-500"># No terminal do VS Code:</span></p>
+                                    <p class="mb-2">ng new imc-app --standalone --skip-tests</p>
+                                    <p class="mb-2">cd imc-app</p>
+                                    <p>code .</p>
+                                    <button class="absolute top-2 right-2 bg-slate-700 hover:bg-slate-600 text-white px-2 py-1 rounded text-xs opacity-0 group-hover:opacity-100 transition-opacity">Copiar</button>
+                                </div>
+                                <p class="text-sm text-slate-500 mt-2"><i class="fa-solid fa-circle-info mr-1 text-indigo-500"></i> Usamos <code>--standalone</code> para simplificar o projeto sem módulos complexos.</p>
+                            </div>
+                        `
+                    },
+                    {
+                        title: "2. Desenvolvimento e Código",
+                        intro: "Aqui é onde a mágica acontece. O Angular usa **Signals** para gerenciar o estado (dados que mudam) de forma reativa. Vamos construir o componente principal que contém a lógica do cálculo e a interface do usuário.",
+                        content: `
+                            <div class="mb-6">
+                                <div class="flex space-x-2 border-b border-slate-200">
+                                    <button onclick="app.switchTab('logic')" id="tab-logic" class="px-4 py-2 text-sm font-medium border-b-2 border-indigo-600 text-indigo-600 bg-indigo-50 rounded-t-lg">Lógica (TypeScript)</button>
+                                    <button onclick="app.switchTab('template')" id="tab-template" class="px-4 py-2 text-sm font-medium text-slate-500 hover:text-indigo-600 border-b-2 border-transparent">Template (HTML)</button>
+                                    <button onclick="app.switchTab('styles')" id="tab-styles" class="px-4 py-2 text-sm font-medium text-slate-500 hover:text-indigo-600 border-b-2 border-transparent">Estilos (Tailwind)</button>
+                                </div>
+                                
+                                <div id="code-logic" class="bg-slate-900 text-slate-300 p-4 rounded-b-lg rounded-tr-lg code-scroll overflow-x-auto h-96 font-mono text-sm">
+                                    <span class="text-purple-400">export class</span> <span class="text-yellow-400">App</span> {<br>
+                                    &nbsp;&nbsp;<span class="text-slate-500">// Sinais para armazenar estado</span><br>
+                                    &nbsp;&nbsp;peso = <span class="text-blue-400">signal</span>&lt;<span class="text-green-400">number</span> | <span class="text-green-400">null</span>&gt;(<span class="text-blue-400">null</span>);<br>
+                                    &nbsp;&nbsp;altura = <span class="text-blue-400">signal</span>&lt;<span class="text-green-400">number</span> | <span class="text-green-400">null</span>&gt;(<span class="text-blue-400">null</span>);<br><br>
+                                    &nbsp;&nbsp;<span class="text-slate-500">// Propriedade computada (Cálculo automático)</span><br>
+                                    &nbsp;&nbsp;imc = <span class="text-blue-400">computed</span>(() => {<br>
+                                    &nbsp;&nbsp;&nbsp;&nbsp;<span class="text-purple-400">const</span> w = <span class="text-blue-400">this</span>.peso();<br>
+                                    &nbsp;&nbsp;&nbsp;&nbsp;<span class="text-purple-400">const</span> h = <span class="text-blue-400">this</span>.altura();<br>
+                                    &nbsp;&nbsp;&nbsp;&nbsp;<span class="text-purple-400">if</span> (w && h) {<br>
+                                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="text-purple-400">return</span> w / (h * h); <span class="text-slate-500">// Fórmula IMC</span><br>
+                                    &nbsp;&nbsp;&nbsp;&nbsp;}<br>
+                                    &nbsp;&nbsp;&nbsp;&nbsp;<span class="text-purple-400">return</span> <span class="text-blue-400">null</span>;<br>
+                                    &nbsp;&nbsp;});<br>
+                                    }
+                                </div>
+
+                                <div id="code-template" class="hidden bg-slate-900 text-slate-300 p-4 rounded-b-lg rounded-tr-lg code-scroll overflow-x-auto h-96 font-mono text-sm">
+                                    &lt;<span class="text-red-400">div</span> <span class="text-yellow-400">class</span>=<span class="text-green-400">"space-y-4"</span>&gt;<br>
+                                    &nbsp;&nbsp;&lt;<span class="text-red-400">input</span> <span class="text-yellow-400">type</span>=<span class="text-green-400">"number"</span> <span class="text-yellow-400">[value]</span>=<span class="text-green-400">"peso()"</span> <span class="text-yellow-400">(input)</span>=<span class="text-green-400">"setPeso($event)"</span> /&gt;<br>
+                                    &nbsp;&nbsp;&lt;<span class="text-red-400">input</span> <span class="text-yellow-400">type</span>=<span class="text-green-400">"number"</span> <span class="text-yellow-400">[value]</span>=<span class="text-green-400">"altura()"</span> <span class="text-yellow-400">(input)</span>=<span class="text-green-400">"setAltura($event)"</span> /&gt;<br>
+                                    &lt;/<span class="text-red-400">div</span>&gt;<br><br>
+                                    <span class="text-purple-400">@if</span> (imc()) {<br>
+                                    &nbsp;&nbsp;&lt;<span class="text-red-400">div</span> <span class="text-yellow-400">[ngClass]</span>=<span class="text-green-400">"resultadoCor()"</span>&gt;<br>
+                                    &nbsp;&nbsp;&nbsp;&nbsp;Seu IMC é: {{ imc() | number: '1.2-2' }}<br>
+                                    &nbsp;&nbsp;&lt;/<span class="text-red-400">div</span>&gt;<br>
+                                    }
+                                </div>
+                                
+                                <div id="code-styles" class="hidden bg-slate-900 text-slate-300 p-4 rounded-b-lg rounded-tr-lg code-scroll overflow-x-auto h-96 font-mono text-sm">
+                                    <span class="text-slate-500">/* tailwind.config.js */</span><br>
+                                    module.exports = {<br>
+                                    &nbsp;&nbsp;content: [<br>
+                                    &nbsp;&nbsp;&nbsp;&nbsp;<span class="text-green-400">"./src/**/*.{html,ts}"</span>,<br>
+                                    &nbsp;&nbsp;],<br>
+                                    &nbsp;&nbsp;theme: { extend: {} },<br>
+                                    &nbsp;&nbsp;plugins: [],<br>
+                                    }<br><br>
+                                    <span class="text-slate-500">/* src/styles.css */</span><br>
+                                    <span class="text-purple-400">@tailwind</span> base;<br>
+                                    <span class="text-purple-400">@tailwind</span> components;<br>
+                                    <span class="text-purple-400">@tailwind</span> utilities;
+                                </div>
+                            </div>
+                            <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4">
+                                <p class="text-sm text-yellow-800"><strong>Nota:</strong> Usamos o <code>@if</code> (nova sintaxe de fluxo de controle do Angular) para mostrar o resultado apenas quando o cálculo for válido.</p>
+                            </div>
+                        `
+                    },
+                    {
+                        title: "3. Entendendo a Lógica (Dados do IMC)",
+                        intro: "O coração da aplicação é a função `classificacao()`. Ela determina a categoria de saúde baseada no número calculado. Abaixo, visualizamos essas faixas para entender como o código decide qual cor (verde, amarelo, vermelho) exibir.",
+                        content: `
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                                <div>
+                                    <h4 class="font-bold text-slate-700 mb-2">Faixas de Classificação</h4>
+                                    <p class="text-sm text-slate-600 mb-4">O gráfico ao lado representa os valores de corte utilizados no código TypeScript.</p>
+                                    <ul class="space-y-2 text-sm">
+                                        <li class="flex items-center"><span class="w-3 h-3 rounded-full bg-yellow-400 mr-2"></span> Abaixo de 18.5: Abaixo do Peso</li>
+                                        <li class="flex items-center"><span class="w-3 h-3 rounded-full bg-green-500 mr-2"></span> 18.5 - 24.9: Normal (Ideal)</li>
+                                        <li class="flex items-center"><span class="w-3 h-3 rounded-full bg-orange-400 mr-2"></span> 25.0 - 29.9: Sobrepeso</li>
+                                        <li class="flex items-center"><span class="w-3 h-3 rounded-full bg-red-500 mr-2"></span> 30.0 - 34.9: Obesidade Grau I</li>
+                                        <li class="flex items-center"><span class="w-3 h-3 rounded-full bg-red-700 mr-2"></span> 35.0+: Obesidade Severa/Mórbida</li>
+                                    </ul>
+                                </div>
+                                <div class="w-full">
+                                    <div class="chart-container">
+                                        <canvas id="imcChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mt-8 bg-slate-50 p-6 rounded-lg border border-slate-200">
+                                <h4 class="font-bold text-indigo-700 mb-2"><i class="fa-solid fa-flask mr-2"></i>Teste Local</h4>
+                                <p class="text-slate-600 text-sm mb-3">Para ver seu app rodando no navegador:</p>
+                                <code class="bg-slate-800 text-white px-3 py-2 rounded text-sm block w-full md:w-max">ng serve --open</code>
+                                <p class="text-xs text-slate-400 mt-2">Isso abrirá http://localhost:4200</p>
+                            </div>
+                        `
+                    },
+                    {
+                        title: "4. Versionamento e Publicação",
+                        intro: "Um projeto só está 'pronto' quando o mundo pode vê-lo. Vamos usar o GitHub Desktop para salvar nossas versões e o `angular-cli-ghpages` para colocar o site no ar.",
+                        content: `
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+                                <!-- Step 1 -->
+                                <div class="bg-white border border-slate-200 p-4 rounded-xl shadow-sm hover:shadow-md transition-all relative overflow-hidden group">
+                                    <div class="absolute top-0 right-0 bg-indigo-100 text-indigo-700 px-2 py-1 text-xs font-bold rounded-bl-lg">Passo 1</div>
+                                    <div class="text-3xl text-slate-300 mb-2 group-hover:text-indigo-500 transition-colors"><i class="fa-brands fa-git-alt"></i></div>
+                                    <h4 class="font-bold text-slate-800">Commit</h4>
+                                    <p class="text-xs text-slate-500 mt-1">No GitHub Desktop, adicione os arquivos e escreva "Setup inicial".</p>
+                                </div>
+                                <!-- Step 2 -->
+                                <div class="bg-white border border-slate-200 p-4 rounded-xl shadow-sm hover:shadow-md transition-all relative overflow-hidden group">
+                                    <div class="absolute top-0 right-0 bg-indigo-100 text-indigo-700 px-2 py-1 text-xs font-bold rounded-bl-lg">Passo 2</div>
+                                    <div class="text-3xl text-slate-300 mb-2 group-hover:text-indigo-500 transition-colors"><i class="fa-solid fa-cloud-arrow-up"></i></div>
+                                    <h4 class="font-bold text-slate-800">Publish</h4>
+                                    <p class="text-xs text-slate-500 mt-1">Clique em "Publish Repository". Desmarque "Private" para usar o Pages.</p>
+                                </div>
+                                <!-- Step 3 -->
+                                <div class="bg-white border border-slate-200 p-4 rounded-xl shadow-sm hover:shadow-md transition-all relative overflow-hidden group">
+                                    <div class="absolute top-0 right-0 bg-indigo-100 text-indigo-700 px-2 py-1 text-xs font-bold rounded-bl-lg">Passo 3</div>
+                                    <div class="text-3xl text-slate-300 mb-2 group-hover:text-indigo-500 transition-colors"><i class="fa-solid fa-rocket"></i></div>
+                                    <h4 class="font-bold text-slate-800">Deploy</h4>
+                                    <p class="text-xs text-slate-500 mt-1">Configure o branch <code>gh-pages</code> nas configurações do repositório.</p>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-slate-900 text-green-400 p-6 rounded-lg font-mono text-sm shadow-inner">
+                                <p class="text-slate-400 mb-2"># Comandos finais para Deploy:</p>
+                                <p class="mb-3"><span class="text-purple-400">npm</span> install -g angular-cli-ghpages</p>
+                                <p class="mb-3"><span class="text-purple-400">ng</span> build --base-href=/imc-app/</p>
+                                <p class="mb-3"><span class="text-purple-400">npx</span> angular-cli-ghpages --dir=dist/imc-app/browser</p>
+                            </div>
+                        `
+                    }
+                ]
+            },
+
+            init: function() {
+                this.renderPhase();
+                this.updateNavHighlight();
+                // Listeners for simulation
+                document.getElementById('reset-btn').addEventListener('click', () => {
+                    this.setPhase(0);
+                    // Reset checks
+                    document.querySelectorAll('[id^="check-p"]').forEach(el => {
+                        el.classList.remove('bg-green-500', 'border-green-500');
+                        el.querySelector('i').classList.add('opacity-0');
+                    });
+                });
+            },
+
+            setPhase: function(index) {
+                this.currentPhase = index;
+                this.renderPhase();
+                this.updateNavHighlight();
+                
+                // Update Global Progress Bar based on phase
+                const progress = ((index + 1) / 4) * 100;
+                document.getElementById('global-progress').style.width = `${progress}%`;
+
+                // If phase 2 (Logic), render chart after a brief delay to allow DOM update
+                if (index === 2) {
+                    setTimeout(() => this.renderChart(), 100);
+                }
+            },
+
+            renderPhase: function() {
+                const phase = this.data.phases[this.currentPhase];
+                const contentDiv = document.getElementById('content-area');
+                
+                contentDiv.innerHTML = `
+                    <div class="fade-in">
+                        <h2 class="text-2xl font-bold text-slate-800 mb-3">${phase.title}</h2>
+                        <p class="text-slate-600 mb-8 leading-relaxed">${phase.intro}</p>
+                        ${phase.content}
+                    </div>
+                `;
+            },
+
+            updateNavHighlight: function() {
+                // Reset all
+                for(let i=0; i<4; i++) {
+                    const btn = document.getElementById(`nav-phase-${i}`);
+                    btn.className = "w-full text-left px-4 py-3 rounded-lg flex items-center justify-between transition-all hover:bg-slate-50 text-slate-600 border-l-4 border-transparent";
+                }
+                // Highlight current
+                const activeBtn = document.getElementById(`nav-phase-${this.currentPhase}`);
+                activeBtn.className = "w-full text-left px-4 py-3 rounded-lg flex items-center justify-between transition-all bg-indigo-50 text-indigo-700 border-l-4 border-indigo-600 shadow-sm";
+            },
+
+            // Phase 1 Logic: Toggle Checklist
+            toggleCheck: function(id) {
+                const checkEl = document.getElementById(`check-${id}`);
+                const isChecked = checkEl.classList.contains('bg-green-500');
+                
+                if (!isChecked) {
+                    checkEl.classList.remove('border-blue-400', 'border-red-400', 'border-purple-400');
+                    checkEl.classList.add('bg-green-500', 'border-green-500');
+                    checkEl.querySelector('i').classList.remove('opacity-0');
+                    // Confetti effect or sound could go here
+                } else {
+                    // Simple toggle off not implemented to keep "progress" feeling forward
+                }
+            },
+
+            // Phase 2 Logic: Tab Switching
+            switchTab: function(tabName) {
+                // Hide all contents
+                document.getElementById('code-logic').classList.add('hidden');
+                document.getElementById('code-template').classList.add('hidden');
+                document.getElementById('code-styles').classList.add('hidden');
+                
+                // Reset tab styles
+                ['logic', 'template', 'styles'].forEach(t => {
+                    const btn = document.getElementById(`tab-${t}`);
+                    btn.className = "px-4 py-2 text-sm font-medium text-slate-500 hover:text-indigo-600 border-b-2 border-transparent";
+                });
+
+                // Show selected
+                document.getElementById(`code-${tabName}`).classList.remove('hidden');
+                document.getElementById(`tab-${tabName}`).className = "px-4 py-2 text-sm font-medium border-b-2 border-indigo-600 text-indigo-600 bg-indigo-50 rounded-t-lg";
+            },
+
+            // Phase 3 Logic: Render Chart.js
+            renderChart: function() {
+                const ctx = document.getElementById('imcChart').getContext('2d');
+                if (window.myChart) window.myChart.destroy(); // Prevent duplicates
+
+                window.myChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Abaixo do Peso', 'Normal', 'Sobrepeso', 'Obesidade I', 'Obesidade II/III'],
+                        datasets: [{
+                            label: 'Faixa de IMC',
+                            data: [18.5, 24.9, 29.9, 34.9, 40], // Upper limits visualized
+                            backgroundColor: [
+                                'rgba(250, 204, 21, 0.7)', // Yellow
+                                'rgba(34, 197, 94, 0.7)',  // Green
+                                'rgba(251, 146, 60, 0.7)', // Orange
+                                'rgba(239, 68, 68, 0.7)',  // Red
+                                'rgba(185, 28, 28, 0.7)'   // Dark Red
+                            ],
+                            borderColor: [
+                                'rgb(250, 204, 21)',
+                                'rgb(34, 197, 94)',
+                                'rgb(251, 146, 60)',
+                                'rgb(239, 68, 68)',
+                                'rgb(185, 28, 28)'
+                            ],
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y', // Horizontal bar
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return `Limite Superior: ${context.raw}`;
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                beginAtZero: true,
+                                title: { display: true, text: 'Índice de Massa Corporal (IMC)' }
+                            }
+                        }
+                    }
+                });
+            },
+
+            // Simulation Logic (Always active in sidebar)
+            simulateIMC: function() {
+                const weight = parseFloat(document.getElementById('sim-weight').value);
+                const height = parseFloat(document.getElementById('sim-height').value);
+                const resultDiv = document.getElementById('sim-result');
+                const valEl = document.getElementById('sim-val');
+                const classEl = document.getElementById('sim-class');
+
+                if (weight && height && height > 0) {
+                    const imc = weight / (height * height);
+                    valEl.textContent = imc.toFixed(2);
+                    resultDiv.classList.remove('hidden');
+
+                    let classification = '';
+                    let bgClass = '';
+
+                    if (imc < 18.5) {
+                        classification = 'Abaixo do Peso';
+                        bgClass = 'bg-yellow-500';
+                    } else if (imc >= 18.5 && imc <= 24.9) {
+                        classification = 'Peso Normal';
+                        bgClass = 'bg-green-500';
+                    } else if (imc >= 25.0 && imc <= 29.9) {
+                        classification = 'Sobrepeso';
+                        bgClass = 'bg-orange-500';
+                    } else if (imc >= 30.0 && imc <= 34.9) {
+                        classification = 'Obesidade Grau I';
+                        bgClass = 'bg-red-500';
+                    } else {
+                        classification = 'Obesidade Grau II/III';
+                        bgClass = 'bg-red-700';
+                    }
+
+                    classEl.textContent = classification;
+                    
+                    // Reset classes and add new one
+                    resultDiv.className = `mt-4 p-3 rounded text-center text-white transition-all shadow-md ${bgClass}`;
+                } else {
+                    resultDiv.classList.add('hidden');
+                }
+            }
+        };
+
+        // Initialize App on Load
+        document.addEventListener('DOMContentLoaded', () => {
+            app.init();
+        });
+
+    </script>
+</body>
+</html>
